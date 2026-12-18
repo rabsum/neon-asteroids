@@ -2,18 +2,179 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>neon-asteroids</title>
-  <meta name="description" content="Polished Canvas/HTML5 neon arcade shooter with particles, waves and local high scores.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Asteroids — a deep-field arcade run</title>
+  <meta name="description" content="A neon arcade shooter: rotate, burn and split the debris field. Waves, saucers, combos and a local high score.">
+  <meta name="theme-color" content="#04050d">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>neon-asteroids</h1>
-    <p id="tagline">Polished Canvas/HTML5 neon arcade shooter with particles, waves and local high scores.</p>
-    <canvas id="stage" width="640" height="400" aria-label="app canvas"></canvas>
-    <p class="hint">Starter scaffold. Implementation in progress.</p>
-  </main>
-  <script src="app.js"></script>
+<div class="app" id="app" data-mode="menu">
+  <canvas id="stage" width="1280" height="720" tabindex="0" aria-label="Neon Asteroids play field. Rotate with left and right arrows or A and D, thrust with up or W, fire with space."></canvas>
+
+  <div class="fx" aria-hidden="true">
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <header class="hud" id="hud">
+    <div class="hud-cell hud-cell--score">
+      <span class="hud-label">Score</span>
+      <strong class="hud-value" id="score-value">0</strong>
+      <span class="hud-note">Best <b id="best-value">0</b></span>
+    </div>
+    <div class="hud-cell hud-cell--wave">
+      <span class="hud-label">Wave</span>
+      <strong class="hud-value" id="wave-value">01</strong>
+      <span class="hud-note hud-note--wave">Debris field</span>
+    </div>
+    <div class="hud-cell hud-cell--status">
+      <div class="combo" id="combo-chip" data-active="false">
+        <span class="combo-label">Combo</span>
+        <strong class="combo-value" id="combo-value">x1</strong>
+      </div>
+      <div class="lives" id="lives-value" role="img" aria-label="3 ships remaining"></div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="mute-btn" type="button" aria-pressed="false" aria-label="Mute sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path class="icon-wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path class="icon-slash" d="M4 20 20 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="pause-btn" type="button" aria-label="Pause game" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+            <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toast" id="toast" aria-hidden="true">
+    <span class="toast-main"></span>
+    <span class="toast-sub"></span>
+  </div>
+
+  <section class="overlay" id="overlay" data-screen="menu" aria-label="Game menu">
+    <div class="screen screen--menu">
+      <div class="emblem-wrap">
+        <svg class="emblem" viewBox="0 0 140 140" role="img" aria-label="A jagged asteroid circled by a ship's orbit">
+          <defs>
+            <linearGradient id="emA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff3ea5"/>
+              <stop offset="1" stop-color="#ff8a5c"/>
+            </linearGradient>
+            <linearGradient id="emB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#9dff6b"/>
+              <stop offset="1" stop-color="#57f2ff"/>
+            </linearGradient>
+          </defs>
+          <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(87,242,255,0.18)" stroke-dasharray="2 7"/>
+          <circle cx="70" cy="70" r="40" fill="none" stroke="rgba(255,62,165,0.2)"/>
+          <path d="M70 22 L88 40 L96 62 L90 84 L74 100 L56 96 L42 80 L38 58 L48 38 Z" fill="rgba(10,14,30,0.92)" stroke="url(#emA)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M58 52 L80 62 L72 78 L54 72 Z" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.4"/>
+          <path d="M108 70 L124 64 L118 70 L124 76 Z" fill="#57f2ff"/>
+          <path d="M104 70 L94 69" stroke="#57f2ff" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="34" cy="44" r="2" fill="#57f2ff"/>
+          <circle cx="112" cy="30" r="1.6" fill="#ff3ea5"/>
+          <circle cx="30" cy="104" r="1.4" fill="#9dff6b"/>
+          <path d="M20 70 A50 50 0 0 1 70 20" fill="none" stroke="url(#emB)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <p class="kicker">Sector 07 <span>//</span> Deep field drift</p>
+      <h1 class="wordmark">
+        <span class="wordmark-top">Neon</span>
+        <span class="wordmark-bottom">Asteroids</span>
+      </h1>
+      <p class="lede">Rotate, burn and split the field. Chain hits for a multiplier, keep one hull alive, and watch the horizon for saucers.</p>
+
+      <div class="menu-actions">
+        <button class="btn btn-primary" id="start-btn" type="button">
+          <span>Launch run</span>
+          <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="menu-meta">Personal best <b id="menu-best">0</b></span>
+      </div>
+
+      <ul class="keys" aria-label="Keyboard controls">
+        <li><span class="key-pair"><kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Rotate</span></li>
+        <li><span class="key-pair"><kbd>&uarr;</kbd></span><span>Thrust</span></li>
+        <li><span class="key-pair"><kbd>Space</kbd></span><span>Fire</span></li>
+        <li><span class="key-pair"><kbd>P</kbd></span><span>Pause</span></li>
+        <li><span class="key-pair"><kbd>M</kbd></span><span>Sound</span></li>
+      </ul>
+      <p class="touch-note">Touch pads appear once the run begins.</p>
+    </div>
+
+    <div class="screen screen--pause">
+      <p class="kicker">Run suspended</p>
+      <h2 class="screen-title">Holding pattern</h2>
+      <p class="lede">Take a breath. The field is exactly where you left it.</p>
+      <div class="menu-actions">
+        <button class="btn btn-primary" id="resume-btn" type="button">
+          <span>Resume run</span>
+          <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="quit-btn" type="button">End run</button>
+      </div>
+      <p class="touch-note">P or Esc also toggles the pause.</p>
+    </div>
+
+    <div class="screen screen--over">
+      <p class="kicker">Hull integrity zero</p>
+      <h2 class="screen-title">Signal lost</h2>
+      <div class="stats">
+        <div class="stat"><span>Score</span><b id="final-score">0</b></div>
+        <div class="stat"><span>Wave</span><b id="final-wave">01</b></div>
+        <div class="stat"><span>Best</span><b id="final-best">0</b></div>
+      </div>
+      <p class="new-best" id="new-best" hidden>New personal best</p>
+      <div class="menu-actions">
+        <button class="btn btn-primary" id="restart-btn" type="button">
+          <span>Run it again</span>
+          <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="touch" id="touch-controls">
+    <div class="touch-cluster">
+      <button class="pad" type="button" data-action="left" aria-label="Rotate left">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Left</span>
+      </button>
+      <button class="pad" type="button" data-action="right" aria-label="Rotate right">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Right</span>
+      </button>
+    </div>
+    <div class="touch-cluster touch-cluster--right">
+      <button class="pad pad--thrust" type="button" data-action="thrust" aria-label="Thrust">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c3.4-3.7 5-6.7 5-9.4A5 5 0 0 0 12 6a5 5 0 0 0-5 5.6c0 2.7 1.6 5.7 5 9.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 14.5c1.2-1.3 1.8-2.4 1.8-3.3a1.8 1.8 0 0 0-3.6 0c0 .9.6 2 1.8 3.3Z" fill="currentColor" opacity=".6"/></svg>
+        <span>Thrust</span>
+      </button>
+      <button class="pad pad--fire" type="button" data-action="fire" aria-label="Fire">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Fire</span>
+      </button>
+    </div>
+  </div>
+
+  <p class="hintbar" aria-hidden="true">
+    <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> rotate</span>
+    <span><kbd>&uarr;</kbd> thrust</span>
+    <span><kbd>Space</kbd> fire</span>
+    <span><kbd>P</kbd> pause</span>
+  </p>
+
+  <p class="sr-only" id="status-live" role="status" aria-live="polite"></p>
+</div>
+
+<script src="audio.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
